@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Arsip &amp; Surat Desa</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+      :root{
+        --bg:#f2f4f0;
+        --surface:#ffffff;
+        --surface-2:#eef1ea;
+        --ink:#1c2420;
+        --ink-soft:#4c5a52;
+        --ink-faint:#7d8a81;
+        --line:#dde3da;
+        --green:#1d5c3a;
+        --green-dark:#14432a;
+        --green-soft:#e3efe6;
+        --gold:#b98a1d;
+        --gold-soft:#f7ecd2;
+        --red:#b3352b;
+        --red-soft:#fbe9e7;
+        --amber:#9a6a12;
+        --amber-soft:#faf0d7;
+        --blue:#205d8a;
+        --blue-soft:#e4eef6;
+        --shadow:0 1px 2px rgba(20,40,28,.06),0 8px 24px rgba(20,40,28,.06);
+        --radius:14px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#121613;
+          --surface:#1b201c;
+          --surface-2:#232923;
+          --ink:#e8ede8;
+          --ink-soft:#b3beb4;
+          --ink-faint:#84917f;
+          --line:#303830;
+          --green:#3f9e68;
+          --green-dark:#2c7a4e;
+          --green-soft:#1e3325;
+          --gold:#d9ab3c;
+          --gold-soft:#3a3018;
+          --red:#e0705f;
+          --red-soft:#3d211c;
+          --amber:#d9ab3c;
+          --amber-soft:#38300f;
+          --blue:#6aa8d4;
+          --blue-soft:#1d2f3f;
+          --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+        background:var(--bg); color:var(--ink);
+        -webkit-font-smoothing:antialiased;
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{ min-height:2.25rem; }
+      button{ font-family:inherit; cursor:pointer; }
+      input,select,textarea{ font-family:inherit; font-size:.95rem; color:var(--ink); }
+      a{ color:var(--green); }
+
+      /* ---------- Layout ---------- */
+      .app{ display:flex; min-height:100vh; }
+      .sidebar{
+        width:248px; flex:0 0 248px; position:sticky; top:0; height:100vh;
+        background:var(--green-dark); color:#eaf3ec; display:flex; flex-direction:column;
+        padding:20px 14px; gap:6px;
+      }
+      .brand{ padding:2px 10px 16px; border-bottom:1px solid rgba(255,255,255,.16); margin-bottom:12px; }
+      .brand .b-name{ font-weight:800; font-size:1.06rem; letter-spacing:.01em; line-height:1.25; }
+      .brand .b-sub{ font-size:.78rem; color:#bcd6c2; margin-top:3px; line-height:1.4; }
+      .nav-btn{
+        display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+        background:transparent; border:0; color:#dcebe0; font-size:.93rem; font-weight:600;
+        padding:10px 12px; border-radius:10px; min-height:44px;
+      }
+      .nav-btn svg{ flex:0 0 20px; opacity:.85; }
+      .nav-btn:hover{ background:rgba(255,255,255,.09); }
+      .nav-btn.active{ background:#fff; color:var(--green-dark); }
+      .nav-btn.active svg{ opacity:1; }
+      .sidebar .foot{ margin-top:auto; font-size:.72rem; color:#9dbfa8; padding:8px 10px; line-height:1.5; }
+      .main{ flex:1; min-width:0; padding:26px 28px 90px; }
+      .wrap{ max-width:1060px; margin:0 auto; }
+
+      .view{ display:none; }
+      .view.active{ display:block; }
+      .view-head{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:18px; }
+      .view-head h1{ font-size:1.45rem; margin:0; font-weight:800; letter-spacing:-.01em; }
+      .view-head p{ margin:4px 0 0; color:var(--ink-soft); font-size:.9rem; }
+
+      /* ---------- Buttons & fields ---------- */
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center; gap:8px;
+        border:1px solid var(--line); background:var(--surface); color:var(--ink);
+        font-weight:700; font-size:.9rem; padding:9px 16px; border-radius:10px; min-height:42px;
+      }
+      .btn:hover{ border-color:var(--ink-faint); }
+      .btn.primary{ background:var(--green); border-color:var(--green); color:#fff; }
+      .btn.primary:hover{ background:var(--green-dark); border-color:var(--green-dark); }
+      .btn.danger{ color:var(--red); }
+      .btn.small{ min-height:36px; padding:6px 12px; font-size:.84rem; border-radius:8px; }
+      .btn:disabled{ opacity:.55; cursor:wait; }
+      .icon-btn{
+        display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px;
+        border-radius:9px; border:1px solid var(--line); background:var(--surface); color:var(--ink-soft);
+      }
+      .icon-btn:hover{ color:var(--ink); border-color:var(--ink-faint); }
+      .field{ margin-bottom:14px; }
+      .field label{ display:block; font-size:.82rem; font-weight:700; color:var(--ink-soft); margin-bottom:6px; }
+      .field input,.field select,.field textarea{
+        width:100%; border:1px solid var(--line); background:var(--surface);
+        border-radius:10px; padding:9px 12px; outline:none;
+      }
+      .field textarea{ min-height:74px; resize:vertical; }
+      .field input:focus,.field select:focus,.field textarea:focus{ border-color:var(--green); box-shadow:0 0 0 3px var(--green-soft); }
+      .field .hint{ font-size:.76rem; color:var(--ink-faint); margin-top:5px; }
+      .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+      .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:0 16px; }
+      @media (max-width:640px){ .grid2,.grid3{ grid-template-columns:1fr; } }
+
+      .searchbar{ position:relative; margin-bottom:16px; }
+      .searchbar svg{ position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--ink-faint); }
+      .searchbar input{
+        width:100%; padding:11px 14px 11px 42px; border:1px solid var(--line);
+        border-radius:12px; background:var(--surface); outline:none; font-size:.95rem;
+      }
+      .searchbar input:focus{ border-color:var(--green); box-shadow:0 0 0 3px var(--green-soft); }
+
+      /* ---------- Cards & lists ---------- */
+      .stat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:22px; }
+      @media (max-width:640px){ .stat-grid{ grid-template-columns:1fr; } }
+      .stat{
+        background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+        padding:18px; box-shadow:var(--shadow);
+      }
+      .stat .s-label{ font-size:.8rem; font-weight:700; color:var(--ink-soft); display:flex; align-items:center; gap:8px; }
+      .stat .s-num{ font-size:2.1rem; font-weight:800; margin:6px 0 2px; letter-spacing:-.02em; }
+      .stat .s-sub{ font-size:.78rem; color:var(--ink-faint); }
+      .panel{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; margin-bottom:18px; }
+      .panel h2{ font-size:1.02rem; margin:0 0 4px; font-weight:800; }
+      .panel .p-sub{ color:var(--ink-soft); font-size:.86rem; margin:0 0 14px; }
+
+      .rec{
+        display:flex; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); align-items:flex-start;
+      }
+      .rec:last-child{ border-bottom:0; }
+      .rec .thumb{
+        flex:0 0 54px; width:54px; height:54px; border-radius:10px; overflow:hidden;
+        background:var(--surface-2); border:1px solid var(--line);
+        display:flex; align-items:center; justify-content:center; color:var(--ink-faint);
+      }
+      .rec .thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+      .rec .thumb.has{ cursor:zoom-in; }
+      .rec .body{ flex:1; min-width:0; }
+      .rec .r-top{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+      .rec .r-title{ font-weight:700; font-size:.95rem; }
+      .rec .r-meta{ font-size:.82rem; color:var(--ink-soft); margin-top:3px; line-height:1.55; }
+      .rec .r-meta b{ color:var(--ink); font-weight:600; }
+      .rec .actions{ display:flex; gap:6px; flex:0 0 auto; }
+      .badge{
+        display:inline-flex; align-items:center; font-size:.7rem; font-weight:800; letter-spacing:.03em;
+        padding:3px 9px; border-radius:999px; text-transform:uppercase; white-space:nowrap;
+      }
+      .badge.baru{ background:var(--blue-soft); color:var(--blue); }
+      .badge.disposisi{ background:var(--amber-soft); color:var(--amber); }
+      .badge.selesai{ background:var(--green-soft); color:var(--green); }
+      .badge.jenis{ background:var(--gold-soft); color:var(--amber); }
+      .badge.agenda{ background:var(--surface-2); color:var(--ink-soft); }
+      .empty{
+        text-align:center; padding:38px 18px; color:var(--ink-faint);
+        border:1.5px dashed var(--line); border-radius:var(--radius); background:var(--surface);
+      }
+      .empty .e-title{ font-weight:700; color:var(--ink-soft); font-size:.98rem; margin-bottom:4px; }
+      .empty p{ margin:0; font-size:.86rem; }
+
+      /* ---------- Modal ---------- */
+      .overlay{
+        position:fixed; inset:0; background:rgba(10,18,13,.55); z-index:60;
+        display:none; align-items:flex-end; justify-content:center; padding:0;
+      }
+      .overlay.open{ display:flex; }
+      .modal{
+        background:var(--surface); width:100%; max-width:620px; max-height:92vh; overflow-y:auto;
+        border-radius:18px 18px 0 0; padding:22px 22px 26px;
+      }
+      @media (min-width:700px){
+        .overlay{ align-items:center; padding:20px; }
+        .modal{ border-radius:18px; }
+      }
+      .modal h2{ margin:0 0 4px; font-size:1.12rem; font-weight:800; }
+      .modal .m-sub{ color:var(--ink-soft); font-size:.86rem; margin:0 0 16px; }
+      .modal .m-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:8px; flex-wrap:wrap; }
+      .img-preview{ margin-top:8px; display:none; }
+      .img-preview img{ max-width:100%; max-height:220px; border-radius:10px; border:1px solid var(--line); display:block; }
+      .img-preview .row{ display:flex; gap:8px; margin-top:8px; }
+      .lightbox{ position:fixed; inset:0; background:rgba(5,8,6,.9); z-index:80; display:none; align-items:center; justify-content:center; padding:18px; }
+      .lightbox.open{ display:flex; }
+      .lightbox img{ max-width:100%; max-height:92vh; border-radius:8px; }
+      .lightbox .close-x{ position:absolute; top:14px; right:14px; background:#fff; color:#111; border:0; }
+
+      /* ---------- Buat Surat ---------- */
+      .seg{ display:flex; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:4px; gap:4px; margin-bottom:18px; }
+      .seg button{
+        flex:1; border:0; background:transparent; border-radius:9px; font-weight:700; font-size:.9rem;
+        padding:10px 8px; color:var(--ink-soft); min-height:44px;
+      }
+      .seg button.active{ background:var(--surface); color:var(--green-dark); box-shadow:var(--shadow); }
+      @media (prefers-color-scheme: dark){ .seg button.active{ color:var(--green); } }
+      .preview-scroll{ overflow:hidden; background:#5b6660; border-radius:14px; padding:18px; position:relative; }
+      @media (prefers-color-scheme: dark){ .preview-scroll{ background:#0c0f0d; } }
+      #sheetScale{ position:relative; width:100%; }
+      .sheet{ position:absolute; left:50%; top:0; transform-origin:top center; }
+
+      /* ---------- Surat (A4) ---------- */
+      .sheet{
+        width:794px; min-height:1123px; margin:0 auto; background:#fff; color:#111;
+        padding:56px 72px 64px; font-family:"Times New Roman",Times,serif;
+        box-shadow:0 10px 40px rgba(0,0,0,.35); flex:0 0 auto;
+      }
+      .kop{ text-align:center; }
+      .kop .k-kab{ font-size:19px; font-weight:bold; letter-spacing:.06em; text-transform:uppercase; }
+      .kop .k-kec{ font-size:19px; font-weight:bold; letter-spacing:.06em; text-transform:uppercase; }
+      .kop .k-desa{ font-size:24px; font-weight:bold; letter-spacing:.05em; text-transform:uppercase; margin-top:1px; }
+      .kop .k-alamat{ font-size:13.5px; margin-top:4px; }
+      .kop-rule{ border-top:3.5px solid #111; border-bottom:1.2px solid #111; height:5px; margin-top:10px; }
+      .surat-judul{ text-align:center; margin-top:26px; }
+      .surat-judul .j-teks{ font-size:17px; font-weight:bold; text-decoration:underline; letter-spacing:.08em; text-transform:uppercase; }
+      .surat-judul .j-nomor{ font-size:14.5px; margin-top:3px; }
+      .surat-isi{ font-size:15.5px; line-height:1.62; margin-top:24px; text-align:justify; }
+      .surat-isi p{ margin:0 0 12px; }
+      .surat-isi table{ border-collapse:collapse; margin:4px 0 14px 26px; font-size:15.5px; }
+      .surat-isi table td{ padding:2.5px 6px 2.5px 0; vertical-align:top; text-align:left; }
+      .surat-isi table td.lbl{ width:170px; }
+      .ttd{ margin-top:38px; display:flex; justify-content:flex-end; }
+      .ttd .ttd-box{ width:300px; text-align:center; font-size:15.5px; line-height:1.5; }
+      .ttd .ttd-space{ height:88px; }
+      .ttd .ttd-nama{ font-weight:bold; text-decoration:underline; }
+      .ttd .ttd-nip{ font-size:14px; }
+
+      .toast{
+        position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px);
+        background:#17251c; color:#eaf3ec; padding:12px 18px; border-radius:12px; font-size:.9rem; font-weight:600;
+        opacity:0; pointer-events:none; transition:.25s; z-index:90; max-width:92vw; text-align:center;
+        box-shadow:0 10px 30px rgba(0,0,0,.3);
+      }
+      .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+      @media (min-width:900px){ .toast{ bottom:28px; } }
+
+      /* ---------- Mobile nav ---------- */
+      .tabbar{
+        display:none; position:fixed; left:0; right:0; bottom:0; z-index:50;
+        background:var(--surface); border-top:1px solid var(--line);
+        padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+      }
+      .tabbar .tabs{ display:flex; }
+      .tab-btn{
+        flex:1; border:0; background:transparent; color:var(--ink-faint);
+        display:flex; flex-direction:column; align-items:center; gap:3px;
+        font-size:.64rem; font-weight:700; padding:7px 2px; min-height:52px; border-radius:10px;
+      }
+      .tab-btn.active{ color:var(--green); }
+      @media (max-width:899px){
+        .sidebar{ display:none; }
+        .tabbar{ display:block; }
+        .main{ padding:20px 16px 110px; }
+      }
+      .note-box{
+        background:var(--gold-soft); border:1px solid var(--line); border-radius:12px;
+        padding:13px 15px; font-size:.86rem; line-height:1.55; color:var(--ink); margin-bottom:18px;
+      }
+      .note-box b{ color:var(--amber); }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="b-name">Arsip &amp; Surat Desa</div>
+          <div class="b-sub" id="brandDesa">Pemerintah Desa</div>
+        </div>
+        <button class="nav-btn active" data-nav="beranda"></button>
+        <button class="nav-btn" data-nav="masuk"></button>
+        <button class="nav-btn" data-nav="keluar"></button>
+        <button class="nav-btn" data-nav="buat"></button>
+        <button class="nav-btn" data-nav="arsip"></button>
+        <button class="nav-btn" data-nav="pengaturan"></button>
+        <div class="foot">Data tersimpan di perangkat ini. Tanda tangan Kepala Desa dilakukan manual dengan tinta basah setelah surat dicetak.</div>
+      </aside>
+
+      <main class="main">
+        <div class="wrap">
+
+          <!-- ============ BERANDA ============ -->
+          <section class="view active" id="view-beranda">
+            <div class="view-head">
+              <div>
+                <h1>Beranda</h1>
+                <p id="berandaSub">Ringkasan administrasi surat bulan ini.</p>
+              </div>
+              <button class="btn primary" id="btnBerandaBuat">+ Buat Surat Warga</button>
+            </div>
+            <div class="stat-grid">
+              <div class="stat">
+                <div class="s-label">Surat Masuk Bulan Ini</div>
+                <div class="s-num" id="statMasuk">0</div>
+                <div class="s-sub" id="statMasukTotal">Total 0 surat tercatat</div>
+              </div>
+              <div class="stat">
+                <div class="s-label">Surat Keluar Bulan Ini</div>
+                <div class="s-num" id="statKeluar">0</div>
+                <div class="s-sub" id="statKeluarTotal">Total 0 surat tercatat</div>
+              </div>
+              <div class="stat">
+                <div class="s-label">Surat Warga Dibuat Bulan Ini</div>
+                <div class="s-num" id="statWarga">0</div>
+                <div class="s-sub">Keterangan Usaha &amp; Domisili</div>
+              </div>
+            </div>
+            <div class="panel">
+              <h2>Surat Masuk Terbaru</h2>
+              <p class="p-sub">Lima surat masuk terakhir yang tercatat.</p>
+              <div id="recentMasuk"></div>
+            </div>
+            <div class="panel">
+              <h2>Surat Keluar Terbaru</h2>
+              <p class="p-sub">Lima surat keluar terakhir, termasuk surat warga yang dibuat dari aplikasi.</p>
+              <div id="recentKeluar"></div>
+            </div>
+          </section>
+
+          <!-- ============ SURAT MASUK ============ -->
+          <section class="view" id="view-masuk">
+            <div class="view-head">
+              <div>
+                <h1>Surat Masuk</h1>
+                <p>Register surat yang diterima kantor desa, lengkap dengan disposisinya.</p>
+              </div>
+              <button class="btn primary" id="btnAddMasuk">+ Catat Surat Masuk</button>
+            </div>
+            <div class="searchbar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="searchMasuk" placeholder="Cari pengirim, perihal, atau nomor surat…" />
+            </div>
+            <div class="panel" style="padding-top:6px;padding-bottom:6px;">
+              <div id="listMasuk"></div>
+            </div>
+          </section>
+
+          <!-- ============ SURAT KELUAR ============ -->
+          <section class="view" id="view-keluar">
+            <div class="view-head">
+              <div>
+                <h1>Surat Keluar</h1>
+                <p>Register surat yang dikeluarkan desa. Surat warga yang dibuat lewat menu Buat Surat tercatat otomatis di sini.</p>
+              </div>
+              <button class="btn primary" id="btnAddKeluar">+ Catat Surat Keluar</button>
+            </div>
+            <div class="searchbar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="searchKeluar" placeholder="Cari tujuan, perihal, nama warga, atau nomor surat…" />
+            </div>
+            <div class="panel" style="padding-top:6px;padding-bottom:6px;">
+              <div id="listKeluar"></div>
+            </div>
+          </section>
+
+          <!-- ============ BUAT SURAT ============ -->
+          <section class="view" id="view-buat">
+            <div class="view-head">
+              <div>
+                <h1>Buat Surat Warga</h1>
+                <p>Isi formulir, periksa pratinjau, lalu cetak / simpan PDF. Surat otomatis tercatat ke Surat Keluar.</p>
+              </div>
+            </div>
+            <div class="seg" role="tablist">
+              <button id="segSKU" class="active" type="button">Surat Keterangan Usaha</button>
+              <button id="segDom" type="button">Surat Keterangan Domisili</button>
+            </div>
+            <div class="panel">
+              <h2>Data Warga</h2>
+              <p class="p-sub">Data ini terisi otomatis ke badan surat.</p>
+              <div class="grid2">
+                <div class="field"><label for="fNama">Nama lengkap warga</label><input id="fNama" type="text" placeholder="cth. Budi Santoso" autocomplete="off" /></div>
+                <div class="field"><label for="fNIK">NIK</label><input id="fNIK" type="text" inputmode="numeric" maxlength="16" placeholder="16 digit NIK" autocomplete="off" /></div>
+              </div>
+              <div class="grid3">
+                <div class="field"><label for="fTempatLahir">Tempat lahir</label><input id="fTempatLahir" type="text" placeholder="cth. Pekanbaru" autocomplete="off" /></div>
+                <div class="field"><label for="fTglLahir">Tanggal lahir</label><input id="fTglLahir" type="date" /></div>
+                <div class="field"><label for="fJK">Jenis kelamin</label>
+                  <select id="fJK"><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select>
+                </div>
+              </div>
+              <div class="field"><label for="fAlamat">Alamat warga (sesuai KTP)</label><textarea id="fAlamat" placeholder="cth. Jl. Raya Teratak Buluh RT 001 RW 002, Desa Teratak Buluh, Kec. Siak Hulu, Kab. Kampar"></textarea></div>
+
+              <div id="fieldsSKU">
+                <h2 style="margin-top:8px;">Data Usaha</h2>
+                <p class="p-sub">Khusus Surat Keterangan Usaha.</p>
+                <div class="grid2">
+                  <div class="field"><label for="fNamaUsaha">Nama usaha</label><input id="fNamaUsaha" type="text" placeholder="cth. Warung Sembako Berkah" autocomplete="off" /></div>
+                  <div class="field"><label for="fJenisUsaha">Jenis usaha</label><input id="fJenisUsaha" type="text" placeholder="cth. Perdagangan sembako" autocomplete="off" /></div>
+                </div>
+                <div class="field"><label for="fAlamatUsaha">Alamat usaha</label><textarea id="fAlamatUsaha" placeholder="cth. Jl. Raya Teratak Buluh, Desa Teratak Buluh, Kec. Siak Hulu, Kab. Kampar"></textarea></div>
+              </div>
+
+              <div id="fieldsDom" style="display:none;">
+                <h2 style="margin-top:8px;">Data Domisili</h2>
+                <p class="p-sub">Khusus Surat Keterangan Domisili.</p>
+                <div class="field"><label for="fAlamatDomisili">Alamat domisili (tempat tinggal sekarang)</label><textarea id="fAlamatDomisili" placeholder="cth. Jl. Raya Teratak Buluh RT 003 RW 001, Desa Teratak Buluh, Kec. Siak Hulu, Kab. Kampar"></textarea></div>
+              </div>
+
+              <div class="field"><label for="fKeperluan">Keperluan</label><input id="fKeperluan" type="text" placeholder="cth. Persyaratan pengajuan kredit usaha di bank" autocomplete="off" /></div>
+              <div class="grid2">
+                <div class="field"><label for="fNomorSurat">Nomor surat</label><input id="fNomorSurat" type="text" autocomplete="off" />
+                  <div class="hint">Terisi otomatis berurutan per tahun — boleh diubah sebelum dicetak.</div>
+                </div>
+                <div class="field"><label for="fTglSurat">Tanggal surat</label><input id="fTglSurat" type="date" /></div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+                <button class="btn primary" id="btnPdf" type="button">Cetak / Simpan PDF</button>
+                <button class="btn" id="btnResetSurat" type="button">Kosongkan Formulir</button>
+              </div>
+              <p style="font-size:.82rem;color:var(--ink-faint);margin:12px 0 0;line-height:1.55;">Menekan <b>Cetak / Simpan PDF</b> akan mengunduh PDF surat dan mencatatnya ke register Surat Keluar. Tanda tangan Kepala Desa dan stempel dibubuhkan manual dengan tinta basah pada hasil cetak.</p>
+            </div>
+
+            <h2 style="font-size:1.02rem;font-weight:800;margin:0 0 10px;">Pratinjau Surat (A4)</h2>
+            <div class="preview-scroll" id="previewScroll">
+              <div id="sheetScale">
+                <div class="sheet" id="letterSheet"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ ARSIP / CARI ============ -->
+          <section class="view" id="view-arsip">
+            <div class="view-head">
+              <div>
+                <h1>Arsip &amp; Pencarian</h1>
+                <p>Satu pencarian untuk semua register: nama, nomor, perihal, pengirim, dan tujuan.</p>
+              </div>
+            </div>
+            <div class="searchbar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="searchArsip" placeholder="Ketik nama warga, nomor surat, perihal, pengirim, atau tujuan…" />
+            </div>
+            <div id="arsipResults"></div>
+          </section>
+
+          <!-- ============ PENGATURAN ============ -->
+          <section class="view" id="view-pengaturan">
+            <div class="view-head">
+              <div>
+                <h1>Pengaturan Desa</h1>
+                <p>Identitas ini dipakai pada kop semua surat yang dibuat aplikasi.</p>
+              </div>
+            </div>
+            <div class="note-box" id="kadesNote" style="display:none;"><b>Nama Kepala Desa belum diisi.</b> Isi pada kolom di bawah supaya nama Kepala Desa tampil di blok tanda tangan surat. Tanda tangannya sendiri tetap dibubuhkan manual dengan tinta basah setelah surat dicetak.</div>
+            <div class="panel">
+              <h2>Identitas Desa</h2>
+              <p class="p-sub">Perubahan langsung tersimpan di perangkat ini dan berlaku untuk surat berikutnya.</p>
+              <div class="grid2">
+                <div class="field"><label for="sDesa">Nama desa</label><input id="sDesa" type="text" autocomplete="off" /></div>
+                <div class="field"><label for="sKecamatan">Kecamatan</label><input id="sKecamatan" type="text" autocomplete="off" /></div>
+              </div>
+              <div class="grid2">
+                <div class="field"><label for="sKabupaten">Kabupaten</label><input id="sKabupaten" type="text" autocomplete="off" /></div>
+                <div class="field"><label for="sProvinsi">Provinsi</label><input id="sProvinsi" type="text" autocomplete="off" /></div>
+              </div>
+              <div class="field"><label for="sAlamat">Alamat kantor desa</label><textarea id="sAlamat"></textarea></div>
+              <div class="grid2">
+                <div class="field"><label for="sKades">Nama Kepala Desa</label><input id="sKades" type="text" placeholder="isi nama Kepala Desa" autocomplete="off" /></div>
+                <div class="field"><label for="sNIP">NIP Kepala Desa (bila ada)</label><input id="sNIP" type="text" placeholder="boleh dikosongkan" autocomplete="off" /></div>
+              </div>
+              <button class="btn primary" id="btnSaveSettings" type="button">Simpan Pengaturan</button>
+            </div>
+            <div class="panel">
+              <h2>Tentang Aplikasi</h2>
+              <p class="p-sub" style="margin-bottom:0;">Aplikasi administrasi internal kantor desa: register surat masuk &amp; keluar, arsip scan surat, dan pembuat surat keterangan warga. Ini bukan SRIKANDI resmi pemerintah — tanda tangan Kepala Desa dilakukan manual dengan tinta basah setelah surat dicetak. Seluruh data tersimpan lokal di perangkat ini (tidak dikirim ke server mana pun).</p>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile tab bar -->
+    <nav class="tabbar"><div class="tabs">
+      <button class="tab-btn active" data-nav="beranda"></button>
+      <button class="tab-btn" data-nav="masuk"></button>
+      <button class="tab-btn" data-nav="keluar"></button>
+      <button class="tab-btn" data-nav="buat"></button>
+      <button class="tab-btn" data-nav="arsip"></button>
+      <button class="tab-btn" data-nav="pengaturan"></button>
+    </div></nav>
+
+    <!-- Modal: Surat Masuk -->
+    <div class="overlay" id="overlayMasuk">
+      <div class="modal">
+        <h2 id="mMasukTitle">Catat Surat Masuk</h2>
+        <p class="m-sub">Nomor agenda terisi otomatis. Lampiran foto/scan akan dikompres dan disimpan di perangkat ini.</p>
+        <form id="formMasuk">
+          <div class="grid2">
+            <div class="field"><label for="inAgenda">Nomor agenda</label><input id="inAgenda" type="text" readonly /></div>
+            <div class="field"><label for="inTglTerima">Tanggal diterima</label><input id="inTglTerima" type="date" required /></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="inNomorSurat">Nomor surat</label><input id="inNomorSurat" type="text" placeholder="cth. 005/DPMD/XI/2026" autocomplete="off" /></div>
+            <div class="field"><label for="inTglSurat">Tanggal surat</label><input id="inTglSurat" type="date" /></div>
+          </div>
+          <div class="field"><label for="inPengirim">Pengirim</label><input id="inPengirim" type="text" placeholder="cth. Dinas PMD Kabupaten Kampar" autocomplete="off" required /></div>
+          <div class="field"><label for="inPerihal">Perihal</label><input id="inPerihal" type="text" placeholder="cth. Undangan rapat koordinasi" autocomplete="off" required /></div>
+          <div class="grid2">
+            <div class="field"><label for="inDisposisi">Disposisi — diteruskan kepada</label><input id="inDisposisi" type="text" placeholder="cth. Sekretaris Desa" autocomplete="off" /></div>
+            <div class="field"><label for="inStatus">Status</label>
+              <select id="inStatus"><option value="Baru">Baru</option><option value="Didisposisi">Didisposisi</option><option value="Selesai">Selesai</option></select>
+            </div>
+          </div>
+          <div class="field"><label for="inFile">Lampiran foto / scan surat</label>
+            <input id="inFile" type="file" accept="image/*" />
+            <div class="img-preview" id="inPreview"><img id="inPreviewImg" alt="Pratinjau lampiran surat masuk" />
+              <div class="row"><button type="button" class="btn small danger" id="inRemoveImg">Hapus lampiran</button></div>
+            </div>
+          </div>
+          <div class="m-actions">
+            <button type="button" class="btn" data-close="overlayMasuk">Batal</button>
+            <button type="submit" class="btn primary">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Surat Keluar -->
+    <div class="overlay" id="overlayKeluar">
+      <div class="modal">
+        <h2 id="mKeluarTitle">Catat Surat Keluar</h2>
+        <p class="m-sub">Nomor urut agenda terisi otomatis. Lampiran foto/scan akan dikompres dan disimpan di perangkat ini.</p>
+        <form id="formKeluar">
+          <div class="grid2">
+            <div class="field"><label for="outAgenda">Nomor urut agenda</label><input id="outAgenda" type="text" readonly /></div>
+            <div class="field"><label for="outTanggal">Tanggal</label><input id="outTanggal" type="date" required /></div>
+          </div>
+          <div class="field"><label for="outNomorSurat">Nomor surat</label><input id="outNomorSurat" type="text" placeholder="cth. 470/012/PEMDES/2026" autocomplete="off" required /></div>
+          <div class="field"><label for="outTujuan">Tujuan</label><input id="outTujuan" type="text" placeholder="cth. Camat Siak Hulu" autocomplete="off" required /></div>
+          <div class="field"><label for="outPerihal">Perihal</label><input id="outPerihal" type="text" placeholder="cth. Laporan realisasi APBDes" autocomplete="off" required /></div>
+          <div class="field"><label for="outFile">Lampiran foto / scan surat</label>
+            <input id="outFile" type="file" accept="image/*" />
+            <div class="img-preview" id="outPreview"><img id="outPreviewImg" alt="Pratinjau lampiran surat keluar" />
+              <div class="row"><button type="button" class="btn small danger" id="outRemoveImg">Hapus lampiran</button></div>
+            </div>
+          </div>
+          <div class="m-actions">
+            <button type="button" class="btn" data-close="overlayKeluar">Batal</button>
+            <button type="submit" class="btn primary">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: konfirmasi hapus -->
+    <div class="overlay" id="overlayConfirm">
+      <div class="modal" style="max-width:440px;">
+        <h2>Hapus catatan ini?</h2>
+        <p class="m-sub" id="confirmText">Catatan yang dihapus tidak bisa dikembalikan.</p>
+        <div class="m-actions">
+          <button type="button" class="btn" data-close="overlayConfirm">Batal</button>
+          <button type="button" class="btn primary" id="btnConfirmYes" style="background:var(--red);border-color:var(--red);">Ya, Hapus</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lightbox" id="lightbox"><button class="icon-btn close-x" id="lightboxClose" aria-label="Tutup">✕</button><img id="lightboxImg" alt="Lampiran surat ukuran penuh" /></div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+      "use strict";
+      /* ================= Data ================= */
+      var LS_KEY = "arsip-surat-desa-v1";
+      var DEFAULT_SETTINGS = {
+        desa: "Teratak Buluh",
+        kecamatan: "Siak Hulu",
+        kabupaten: "Kampar",
+        provinsi: "Riau",
+        alamat: "Teratak Buluh, Kecamatan Siak Hulu, Kabupaten Kampar, Provinsi Riau",
+        kades: "",
+        nip: ""
+      };
+      var state = loadState();
+
+      function loadState(){
+        try{
+          var raw = localStorage.getItem(LS_KEY);
+          if(raw){
+            var parsed = JSON.parse(raw);
+            if(parsed && typeof parsed === "object"){
+              return {
+                settings: Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {}),
+                masuk: Array.isArray(parsed.masuk) ? parsed.masuk : [],
+                keluar: Array.isArray(parsed.keluar) ? parsed.keluar : [],
+                counters: parsed.counters || {}
+              };
+            }
+          }
+        }catch(e){}
+        return { settings: Object.assign({}, DEFAULT_SETTINGS), masuk: [], keluar: [], counters: {} };
+      }
+      function saveState(){
+        try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+        catch(e){ toast("Penyimpanan perangkat penuh — data terakhir mungkin tidak tersimpan."); }
+      }
+      function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+      function esc(s){
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+          return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+        });
+      }
+      var BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+      function fmtTgl(iso){
+        if(!iso) return "—";
+        var p = String(iso).split("-");
+        if(p.length !== 3) return esc(iso);
+        var d = parseInt(p[2],10), m = parseInt(p[1],10), y = p[0];
+        if(!BULAN[m-1]) return esc(iso);
+        return d + " " + BULAN[m-1] + " " + y;
+      }
+      function todayISO(){
+        var d = new Date();
+        var mm = String(d.getMonth()+1).padStart(2,"0"), dd = String(d.getDate()).padStart(2,"0");
+        return d.getFullYear() + "-" + mm + "-" + dd;
+      }
+      function toast(msg){
+        var t = document.getElementById("toast");
+        t.textContent = msg; t.classList.add("show");
+        clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+      }
+      function nextCounter(kind, year){
+        state.counters[kind] = state.counters[kind] || {};
+        var cur = state.counters[kind][year] || 0;
+        state.counters[kind][year] = cur + 1;
+        return cur + 1;
+      }
+      function peekCounter(kind, year){
+        state.counters[kind] = state.counters[kind] || {};
+        return (state.counters[kind][year] || 0) + 1;
+      }
+      function pad3(n){ return String(n).padStart(3,"0"); }
+
+      /* ================= Navigasi ================= */
+      var ICONS = {
+        beranda: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+        masuk: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg>',
+        keluar: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',
+        buat: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+        arsip: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>',
+        pengaturan: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>'
+      };
+      var LABELS = { beranda:"Beranda", masuk:"Surat Masuk", keluar:"Surat Keluar", buat:"Buat Surat", arsip:"Arsip & Cari", pengaturan:"Pengaturan" };
+      document.querySelectorAll("[data-nav]").forEach(function(b){
+        var key = b.getAttribute("data-nav");
+        b.innerHTML = ICONS[key] + "<span>" + LABELS[key] + "</span>";
+        b.addEventListener("click", function(){ showView(key); });
+      });
+      function showView(key){
+        document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+        document.getElementById("view-" + key).classList.add("active");
+        document.querySelectorAll("[data-nav]").forEach(function(b){
+          b.classList.toggle("active", b.getAttribute("data-nav") === key);
+        });
+        window.scrollTo({ top: 0 });
+        if(key === "beranda") renderBeranda();
+        if(key === "masuk") renderMasuk();
+        if(key === "keluar") renderKeluar();
+        if(key === "arsip") renderArsip();
+        if(key === "pengaturan") renderSettingsInfo();
+      }
+
+      /* ================= Render: catatan ================= */
+      function statusBadge(st){
+        var cls = st === "Selesai" ? "selesai" : (st === "Didisposisi" ? "disposisi" : "baru");
+        return '<span class="badge ' + cls + '">' + esc(st || "Baru") + "</span>";
+      }
+      function thumbHTML(rec){
+        if(rec.lampiran){
+          return '<div class="thumb has" data-lightbox="' + rec.id + '"><img src="' + rec.lampiran + '" alt="Lampiran scan surat" /></div>';
+        }
+        return '<div class="thumb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></div>';
+      }
+      function masukRow(r, withActions){
+        var meta = "Diterima <b>" + fmtTgl(r.tglTerima) + "</b> · No. Surat: <b>" + esc(r.nomorSurat || "—") + "</b> (" + fmtTgl(r.tglSurat) + ")";
+        if(r.disposisi) meta += "<br>Disposisi → <b>" + esc(r.disposisi) + "</b>";
+        var acts = withActions ?
+          '<div class="actions"><button class="icon-btn" data-edit-masuk="' + r.id + '" aria-label="Ubah"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>' +
+          '<button class="icon-btn" data-del-masuk="' + r.id + '" aria-label="Hapus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div>' : "";
+        return '<div class="rec">' + thumbHTML(r) +
+          '<div class="body"><div class="r-top"><span class="badge agenda">Agenda ' + esc(r.agenda) + '</span>' + statusBadge(r.status) +
+          '<span class="r-title">' + esc(r.perihal) + '</span></div>' +
+          '<div class="r-meta">Dari: <b>' + esc(r.pengirim) + '</b><br>' + meta + '</div></div>' + acts + '</div>';
+      }
+      function keluarRow(r, withActions){
+        var meta = "Tanggal <b>" + fmtTgl(r.tanggal) + "</b> · No. Surat: <b>" + esc(r.nomorSurat || "—") + "</b>";
+        if(r.sumber === "warga"){
+          meta += "<br>Surat warga: <b>" + esc(r.jenisSurat || "") + "</b> untuk <b>" + esc(r.namaWarga || "") + "</b>";
+        }
+        var acts = withActions ?
+          '<div class="actions"><button class="icon-btn" data-edit-keluar="' + r.id + '" aria-label="Ubah"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>' +
+          '<button class="icon-btn" data-del-keluar="' + r.id + '" aria-label="Hapus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div>' : "";
+        var jenisBadge = r.sumber === "warga" ? '<span class="badge jenis">Surat Warga</span>' : "";
+        return '<div class="rec">' + thumbHTML(r) +
+          '<div class="body"><div class="r-top"><span class="badge agenda">Agenda ' + esc(r.agenda) + '</span>' + jenisBadge +
+          '<span class="r-title">' + esc(r.perihal) + '</span></div>' +
+          '<div class="r-meta">Kepada: <b>' + esc(r.tujuan) + '</b><br>' + meta + '</div></div>' + acts + '</div>';
+      }
+      function bindRowActions(container){
+        container.querySelectorAll("[data-lightbox]").forEach(function(el){
+          el.addEventListener("click", function(){
+            var id = el.getAttribute("data-lightbox");
+            var rec = state.masuk.concat(state.keluar).find(function(x){ return x.id === id; });
+            if(rec && rec.lampiran){
+              document.getElementById("lightboxImg").src = rec.lampiran;
+              document.getElementById("lightbox").classList.add("open");
+            }
+          });
+        });
+        container.querySelectorAll("[data-edit-masuk]").forEach(function(b){ b.addEventListener("click", function(){ openMasukForm(b.getAttribute("data-edit-masuk")); }); });
+        container.querySelectorAll("[data-del-masuk]").forEach(function(b){ b.addEventListener("click", function(){ askDelete("masuk", b.getAttribute("data-del-masuk")); }); });
+        container.querySelectorAll("[data-edit-keluar]").forEach(function(b){ b.addEventListener("click", function(){ openKeluarForm(b.getAttribute("data-edit-keluar")); }); });
+        container.querySelectorAll("[data-del-keluar]").forEach(function(b){ b.addEventListener("click", function(){ askDelete("keluar", b.getAttribute("data-del-keluar")); }); });
+      }
+      function emptyHTML(title, sub){
+        return '<div class="empty"><div class="e-title">' + esc(title) + '</div><p>' + esc(sub) + '</p></div>';
+      }
+      function byDateDesc(a, b, key){
+        return String(b[key] || "").localeCompare(String(a[key] || "")) || String(b.id).localeCompare(String(a.id));
+      }
+
+      /* ================= Beranda ================= */
+      function renderBeranda(){
+        var now = new Date();
+        var ym = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0");
+        var mBulan = state.masuk.filter(function(r){ return (r.tglTerima || "").indexOf(ym) === 0; }).length;
+        var kBulan = state.keluar.filter(function(r){ return (r.tanggal || "").indexOf(ym) === 0; }).length;
+        var wBulan = state.keluar.filter(function(r){ return r.sumber === "warga" && (r.tanggal || "").indexOf(ym) === 0; }).length;
+        document.getElementById("statMasuk").textContent = mBulan;
+        document.getElementById("statKeluar").textContent = kBulan;
+        document.getElementById("statWarga").textContent = wBulan;
+        document.getElementById("statMasukTotal").textContent = "Total " + state.masuk.length + " surat tercatat";
+        document.getElementById("statKeluarTotal").textContent = "Total " + state.keluar.length + " surat tercatat";
+        document.getElementById("berandaSub").textContent = "Ringkasan administrasi surat — " + BULAN[now.getMonth()] + " " + now.getFullYear() + ".";
+        var rm = document.getElementById("recentMasuk");
+        var sortedM = state.masuk.slice().sort(function(a,b){ return byDateDesc(a,b,"tglTerima"); }).slice(0,5);
+        rm.innerHTML = sortedM.length ? sortedM.map(function(r){ return masukRow(r,false); }).join("") : emptyHTML("Belum ada surat masuk", "Catat surat pertama lewat menu Surat Masuk.");
+        bindRowActions(rm);
+        var rk = document.getElementById("recentKeluar");
+        var sortedK = state.keluar.slice().sort(function(a,b){ return byDateDesc(a,b,"tanggal"); }).slice(0,5);
+        rk.innerHTML = sortedK.length ? sortedK.map(function(r){ return keluarRow(r,false); }).join("") : emptyHTML("Belum ada surat keluar", "Buat surat warga atau catat surat keluar lewat menu Surat Keluar.");
+        bindRowActions(rk);
+        updateBrand();
+      }
+      function updateBrand(){
+        var s = state.settings;
+        document.getElementById("brandDesa").textContent = "Pemerintah Desa " + (s.desa || "—") + " · Kec. " + (s.kecamatan || "—");
+      }
+
+      /* ================= Surat Masuk ================= */
+      function renderMasuk(){
+        var q = (document.getElementById("searchMasuk").value || "").toLowerCase().trim();
+        var list = state.masuk.slice().sort(function(a,b){ return byDateDesc(a,b,"tglTerima"); });
+        if(q){
+          list = list.filter(function(r){
+            return [r.pengirim, r.perihal, r.nomorSurat, r.disposisi, r.agenda].join(" ").toLowerCase().indexOf(q) >= 0;
+          });
+        }
+        var el = document.getElementById("listMasuk");
+        el.innerHTML = list.length ? list.map(function(r){ return masukRow(r,true); }).join("")
+          : emptyHTML(q ? "Tidak ditemukan" : "Belum ada surat masuk", q ? "Coba kata kunci lain." : "Tekan tombol “Catat Surat Masuk” untuk menambah register pertama.");
+        bindRowActions(el);
+      }
+
+      /* ================= Surat Keluar ================= */
+      function renderKeluar(){
+        var q = (document.getElementById("searchKeluar").value || "").toLowerCase().trim();
+        var list = state.keluar.slice().sort(function(a,b){ return byDateDesc(a,b,"tanggal"); });
+        if(q){
+          list = list.filter(function(r){
+            return [r.tujuan, r.perihal, r.nomorSurat, r.namaWarga, r.jenisSurat, r.agenda].join(" ").toLowerCase().indexOf(q) >= 0;
+          });
+        }
+        var el = document.getElementById("listKeluar");
+        el.innerHTML = list.length ? list.map(function(r){ return keluarRow(r,true); }).join("")
+          : emptyHTML(q ? "Tidak ditemukan" : "Belum ada surat keluar", q ? "Coba kata kunci lain." : "Buat surat warga atau tekan “Catat Surat Keluar”.");
+        bindRowActions(el);
+      }
+
+      /* ================= Arsip ================= */
+      function renderArsip(){
+        var q = (document.getElementById("searchArsip").value || "").toLowerCase().trim();
+        var box = document.getElementById("arsipResults");
+        if(!q){
+          box.innerHTML = emptyHTML("Cari di seluruh arsip", "Hasil akan menampilkan surat masuk dan surat keluar yang cocok.");
+          return;
+        }
+        var m = state.masuk.filter(function(r){
+          return [r.pengirim, r.perihal, r.nomorSurat, r.disposisi, r.agenda].join(" ").toLowerCase().indexOf(q) >= 0;
+        }).sort(function(a,b){ return byDateDesc(a,b,"tglTerima"); });
+        var k = state.keluar.filter(function(r){
+          return [r.tujuan, r.perihal, r.nomorSurat, r.namaWarga, r.jenisSurat, r.agenda].join(" ").toLowerCase().indexOf(q) >= 0;
+        }).sort(function(a,b){ return byDateDesc(a,b,"tanggal"); });
+        if(!m.length && !k.length){
+          box.innerHTML = emptyHTML("Tidak ditemukan", "Tidak ada catatan yang cocok dengan “" + q + "”.");
+          return;
+        }
+        var html = "";
+        if(m.length) html += '<div class="panel" style="padding-top:6px;padding-bottom:6px;"><h2 style="margin:14px 0 2px;">Surat Masuk (' + m.length + ')</h2>' + m.map(function(r){ return masukRow(r,true); }).join("") + "</div>";
+        if(k.length) html += '<div class="panel" style="padding-top:6px;padding-bottom:6px;"><h2 style="margin:14px 0 2px;">Surat Keluar (' + k.length + ')</h2>' + k.map(function(r){ return keluarRow(r,true); }).join("") + "</div>";
+        box.innerHTML = html;
+        bindRowActions(box);
+      }
+
+      /* ================= Lampiran (kompres gambar) ================= */
+      function compressImage(file, cb){
+        var reader = new FileReader();
+        reader.onload = function(){
+          var img = new Image();
+          img.onload = function(){
+            var maxSide = 1280;
+            var w = img.naturalWidth, h = img.naturalHeight;
+            var scale = Math.min(1, maxSide / Math.max(w, h));
+            var cw = Math.round(w * scale), ch = Math.round(h * scale);
+            var canvas = document.createElement("canvas");
+            canvas.width = cw; canvas.height = ch;
+            canvas.getContext("2d").drawImage(img, 0, 0, cw, ch);
+            cb(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.onerror = function(){ toast("Gambar tidak bisa dibaca."); };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+      function wireFileInput(inputId, previewId, imgId, removeId, store){
+        var input = document.getElementById(inputId);
+        input.addEventListener("change", function(){
+          if(input.files && input.files[0]){
+            compressImage(input.files[0], function(dataUrl){
+              store.val = dataUrl;
+              document.getElementById(imgId).src = dataUrl;
+              document.getElementById(previewId).style.display = "block";
+            });
+          }
+        });
+        document.getElementById(removeId).addEventListener("click", function(){
+          store.val = "";
+          input.value = "";
+          document.getElementById(previewId).style.display = "none";
+        });
+      }
+      function setPreview(previewId, imgId, dataUrl){
+        if(dataUrl){
+          document.getElementById(imgId).src = dataUrl;
+          document.getElementById(previewId).style.display = "block";
+        } else {
+          document.getElementById(previewId).style.display = "none";
+        }
+      }
+
+      /* ================= Modal umum ================= */
+      function openOverlay(id){ document.getElementById(id).classList.add("open"); }
+      function closeOverlay(id){ document.getElementById(id).classList.remove("open"); }
+      document.querySelectorAll("[data-close]").forEach(function(b){
+        b.addEventListener("click", function(){ closeOverlay(b.getAttribute("data-close")); });
+      });
+      document.querySelectorAll(".overlay").forEach(function(ov){
+        ov.addEventListener("click", function(e){ if(e.target === ov) ov.classList.remove("open"); });
+      });
+      document.getElementById("lightboxClose").addEventListener("click", function(){ document.getElementById("lightbox").classList.remove("open"); });
+      document.getElementById("lightbox").addEventListener("click", function(e){ if(e.target.id === "lightbox") e.currentTarget.classList.remove("open"); });
+
+      var pendingDelete = null;
+      function askDelete(kind, id){
+        pendingDelete = { kind: kind, id: id };
+        var rec = (kind === "masuk" ? state.masuk : state.keluar).find(function(x){ return x.id === id; });
+        document.getElementById("confirmText").textContent = rec ? ("“" + (rec.perihal || "") + "” akan dihapus dari register. Tindakan ini tidak bisa dibatalkan.") : "Catatan ini akan dihapus.";
+        openOverlay("overlayConfirm");
+      }
+      document.getElementById("btnConfirmYes").addEventListener("click", function(){
+        if(!pendingDelete) return;
+        if(pendingDelete.kind === "masuk") state.masuk = state.masuk.filter(function(x){ return x.id !== pendingDelete.id; });
+        else state.keluar = state.keluar.filter(function(x){ return x.id !== pendingDelete.id; });
+        saveState(); pendingDelete = null;
+        closeOverlay("overlayConfirm");
+        renderMasuk(); renderKeluar(); renderArsip();
+        toast("Catatan dihapus.");
+      });
+
+      /* ================= Form Surat Masuk ================= */
+      var masukImg = { val: "" }, keluarImg = { val: "" };
+      var editingMasukId = null, editingKeluarId = null;
+      wireFileInput("inFile", "inPreview", "inPreviewImg", "inRemoveImg", masukImg);
+      wireFileInput("outFile", "outPreview", "outPreviewImg", "outRemoveImg", keluarImg);
+
+      function openMasukForm(id){
+        editingMasukId = id || null;
+        var form = document.getElementById("formMasuk");
+        form.reset();
+        masukImg.val = "";
+        setPreview("inPreview", "inPreviewImg", "");
+        document.getElementById("inFile").value = "";
+        if(id){
+          var r = state.masuk.find(function(x){ return x.id === id; });
+          if(!r) return;
+          document.getElementById("mMasukTitle").textContent = "Ubah Surat Masuk";
+          document.getElementById("inAgenda").value = r.agenda;
+          document.getElementById("inTglTerima").value = r.tglTerima || "";
+          document.getElementById("inNomorSurat").value = r.nomorSurat || "";
+          document.getElementById("inTglSurat").value = r.tglSurat || "";
+          document.getElementById("inPengirim").value = r.pengirim || "";
+          document.getElementById("inPerihal").value = r.perihal || "";
+          document.getElementById("inDisposisi").value = r.disposisi || "";
+          document.getElementById("inStatus").value = r.status || "Baru";
+          masukImg.val = r.lampiran || "";
+          setPreview("inPreview", "inPreviewImg", masukImg.val);
+        } else {
+          document.getElementById("mMasukTitle").textContent = "Catat Surat Masuk";
+          var year = new Date().getFullYear();
+          document.getElementById("inAgenda").value = pad3(peekCounter("agendaMasuk", year)) + "/" + year;
+          document.getElementById("inTglTerima").value = todayISO();
+          document.getElementById("inStatus").value = "Baru";
+        }
+        openOverlay("overlayMasuk");
+      }
+      document.getElementById("btnAddMasuk").addEventListener("click", function(){ openMasukForm(null); });
+      document.getElementById("formMasuk").addEventListener("submit", function(e){
+        e.preventDefault();
+        var data = {
+          tglTerima: document.getElementById("inTglTerima").value,
+          nomorSurat: document.getElementById("inNomorSurat").value.trim(),
+          tglSurat: document.getElementById("inTglSurat").value,
+          pengirim: document.getElementById("inPengirim").value.trim(),
+          perihal: document.getElementById("inPerihal").value.trim(),
+          disposisi: document.getElementById("inDisposisi").value.trim(),
+          status: document.getElementById("inStatus").value,
+          lampiran: masukImg.val || ""
+        };
+        if(data.disposisi && data.status === "Baru") data.status = "Didisposisi";
+        if(editingMasukId){
+          var r = state.masuk.find(function(x){ return x.id === editingMasukId; });
+          if(r) Object.assign(r, data);
+          toast("Surat masuk diperbarui.");
+        } else {
+          var year = new Date().getFullYear();
+          data.id = uid();
+          data.agenda = pad3(nextCounter("agendaMasuk", year)) + "/" + year;
+          state.masuk.push(data);
+          toast("Surat masuk tercatat dengan agenda " + data.agenda + ".");
+        }
+        saveState();
+        closeOverlay("overlayMasuk");
+        renderMasuk(); renderArsip();
+      });
+
+      /* ================= Form Surat Keluar ================= */
+      function openKeluarForm(id){
+        editingKeluarId = id || null;
+        var form = document.getElementById("formKeluar");
+        form.reset();
+        keluarImg.val = "";
+        setPreview("outPreview", "outPreviewImg", "");
+        document.getElementById("outFile").value = "";
+        if(id){
+          var r = state.keluar.find(function(x){ return x.id === id; });
+          if(!r) return;
+          document.getElementById("mKeluarTitle").textContent = "Ubah Surat Keluar";
+          document.getElementById("outAgenda").value = r.agenda;
+          document.getElementById("outTanggal").value = r.tanggal || "";
+          document.getElementById("outNomorSurat").value = r.nomorSurat || "";
+          document.getElementById("outTujuan").value = r.tujuan || "";
+          document.getElementById("outPerihal").value = r.perihal || "";
+          keluarImg.val = r.lampiran || "";
+          setPreview("outPreview", "outPreviewImg", keluarImg.val);
+        } else {
+          document.getElementById("mKeluarTitle").textContent = "Catat Surat Keluar";
+          var year = new Date().getFullYear();
+          document.getElementById("outAgenda").value = pad3(peekCounter("agendaKeluar", year)) + "/" + year;
+          document.getElementById("outTanggal").value = todayISO();
+        }
+        openOverlay("overlayKeluar");
+      }
+      document.getElementById("btnAddKeluar").addEventListener("click", function(){ openKeluarForm(null); });
+      document.getElementById("formKeluar").addEventListener("submit", function(e){
+        e.preventDefault();
+        var data = {
+          tanggal: document.getElementById("outTanggal").value,
+          nomorSurat: document.getElementById("outNomorSurat").value.trim(),
+          tujuan: document.getElementById("outTujuan").value.trim(),
+          perihal: document.getElementById("outPerihal").value.trim(),
+          lampiran: keluarImg.val || ""
+        };
+        if(editingKeluarId){
+          var r = state.keluar.find(function(x){ return x.id === editingKeluarId; });
+          if(r) Object.assign(r, data);
+          toast("Surat keluar diperbarui.");
+        } else {
+          var year = new Date().getFullYear();
+          data.id = uid();
+          data.agenda = pad3(nextCounter("agendaKeluar", year)) + "/" + year;
+          data.sumber = "manual";
+          state.keluar.push(data);
+          toast("Surat keluar tercatat dengan agenda " + data.agenda + ".");
+        }
+        saveState();
+        closeOverlay("overlayKeluar");
+        renderKeluar(); renderArsip();
+      });
+
+      /* ================= Buat Surat ================= */
+      var jenisSurat = "SKU";
+      var letterSavedForNomor = null; // nomor surat yang sudah tercatat agar tidak dobel
+      function suggestedNomor(){
+        var year = new Date().getFullYear();
+        return "470/" + pad3(peekCounter("nomorSurat", year)) + "/PEMDES/" + year;
+      }
+      function setJenis(j){
+        jenisSurat = j;
+        document.getElementById("segSKU").classList.toggle("active", j === "SKU");
+        document.getElementById("segDom").classList.toggle("active", j === "Domisili");
+        document.getElementById("fieldsSKU").style.display = j === "SKU" ? "block" : "none";
+        document.getElementById("fieldsDom").style.display = j === "Domisili" ? "block" : "none";
+        renderLetter();
+      }
+      document.getElementById("segSKU").addEventListener("click", function(){ setJenis("SKU"); });
+      document.getElementById("segDom").addEventListener("click", function(){ setJenis("Domisili"); });
+
+      function letterData(){
+        return {
+          nama: document.getElementById("fNama").value.trim(),
+          nik: document.getElementById("fNIK").value.trim(),
+          tempatLahir: document.getElementById("fTempatLahir").value.trim(),
+          tglLahir: document.getElementById("fTglLahir").value,
+          jk: document.getElementById("fJK").value,
+          alamat: document.getElementById("fAlamat").value.trim(),
+          namaUsaha: document.getElementById("fNamaUsaha").value.trim(),
+          jenisUsaha: document.getElementById("fJenisUsaha").value.trim(),
+          alamatUsaha: document.getElementById("fAlamatUsaha").value.trim(),
+          alamatDomisili: document.getElementById("fAlamatDomisili").value.trim(),
+          keperluan: document.getElementById("fKeperluan").value.trim(),
+          nomor: document.getElementById("fNomorSurat").value.trim(),
+          tglSurat: document.getElementById("fTglSurat").value || todayISO()
+        };
+      }
+      function kopHTML(){
+        var s = state.settings;
+        return '<div class="kop">' +
+          '<div class="k-kab">Pemerintah Kabupaten ' + esc(s.kabupaten) + '</div>' +
+          '<div class="k-kec">Kecamatan ' + esc(s.kecamatan) + '</div>' +
+          '<div class="k-desa">Pemerintah Desa ' + esc(s.desa) + '</div>' +
+          '<div class="k-alamat">' + esc(s.alamat) + '</div>' +
+          '<div class="kop-rule"></div></div>';
+      }
+      function dataTable(rows){
+        var html = "<table>";
+        rows.forEach(function(r){
+          html += '<tr><td class="lbl">' + esc(r[0]) + '</td><td style="width:14px;">:</td><td>' + esc(r[1] || "—") + "</td></tr>";
+        });
+        return html + "</table>";
+      }
+      function renderLetter(){
+        var s = state.settings;
+        var d = letterData();
+        var judul = jenisSurat === "SKU" ? "Surat Keterangan Usaha" : "Surat Keterangan Domisili";
+        var ttl = (d.tempatLahir || "—") + ", " + fmtTgl(d.tglLahir);
+        var rows = [
+          ["Nama", d.nama], ["NIK", d.nik], ["Tempat/Tgl. Lahir", ttl],
+          ["Jenis Kelamin", d.jk], ["Alamat", d.alamat]
+        ];
+        var body = "";
+        body += '<p>Yang bertanda tangan di bawah ini, Kepala Desa ' + esc(s.desa) + ', Kecamatan ' + esc(s.kecamatan) + ', Kabupaten ' + esc(s.kabupaten) + ', Provinsi ' + esc(s.provinsi) + ', menerangkan dengan sebenarnya bahwa:</p>';
+        body += dataTable(rows);
+        if(jenisSurat === "SKU"){
+          body += '<p>Bahwa nama tersebut di atas benar mempunyai usaha yang berdomisili di Desa ' + esc(s.desa) + ', dengan keterangan sebagai berikut:</p>';
+          body += dataTable([["Nama Usaha", d.namaUsaha], ["Jenis Usaha", d.jenisUsaha], ["Alamat Usaha", d.alamatUsaha]]);
+        } else {
+          body += '<p>Bahwa nama tersebut di atas benar berdomisili / bertempat tinggal di:</p>';
+          body += dataTable([["Alamat Domisili", d.alamatDomisili]]);
+          body += '<p>yang termasuk wilayah Desa ' + esc(s.desa) + ', Kecamatan ' + esc(s.kecamatan) + ', Kabupaten ' + esc(s.kabupaten) + '.</p>';
+        }
+        if(d.keperluan){
+          body += '<p>Surat keterangan ini dibuat untuk keperluan: <b>' + esc(d.keperluan) + '</b>.</p>';
+        }
+        body += '<p>Demikian surat keterangan ini dibuat dengan sebenarnya, untuk dapat dipergunakan sebagaimana mestinya.</p>';
+        var ttdNama = s.kades ? esc(s.kades) : '<span style="color:#888;">(isi nama Kepala Desa di Pengaturan)</span>';
+        var nip = s.nip ? '<div class="ttd-nip">NIP. ' + esc(s.nip) + '</div>' : "";
+        var html = kopHTML() +
+          '<div class="surat-judul"><div class="j-teks">' + judul + '</div><div class="j-nomor">Nomor: ' + esc(d.nomor || "—") + '</div></div>' +
+          '<div class="surat-isi">' + body + '</div>' +
+          '<div class="ttd"><div class="ttd-box">' +
+            '<div>' + esc(s.desa) + ', ' + fmtTgl(d.tglSurat) + '</div>' +
+            '<div>Kepala Desa ' + esc(s.desa) + '</div>' +
+            '<div class="ttd-space"></div>' +
+            '<div class="ttd-nama">' + ttdNama + '</div>' + nip +
+          '</div></div>';
+        document.getElementById("letterSheet").innerHTML = html;
+        fitSheet();
+      }
+      function fitSheet(){
+        var wrap = document.getElementById("previewScroll");
+        var scaleBox = document.getElementById("sheetScale");
+        var sheet = document.getElementById("letterSheet");
+        if(!wrap || !sheet) return;
+        var avail = wrap.clientWidth - 36;
+        var s = Math.min(1, avail / 794);
+        sheet.style.transform = "translateX(-50%) scale(" + s + ")";
+        scaleBox.style.height = Math.ceil(sheet.offsetHeight * s) + "px";
+      }
+      window.addEventListener("resize", fitSheet);
+      ["fNama","fNIK","fTempatLahir","fTglLahir","fJK","fAlamat","fNamaUsaha","fJenisUsaha","fAlamatUsaha","fAlamatDomisili","fKeperluan","fNomorSurat","fTglSurat"].forEach(function(id){
+        var el = document.getElementById(id);
+        el.addEventListener("input", renderLetter);
+        el.addEventListener("change", renderLetter);
+      });
+      document.getElementById("btnResetSurat").addEventListener("click", function(){
+        ["fNama","fNIK","fTempatLahir","fAlamat","fNamaUsaha","fJenisUsaha","fAlamatUsaha","fAlamatDomisili","fKeperluan"].forEach(function(id){ document.getElementById(id).value = ""; });
+        document.getElementById("fTglLahir").value = "";
+        document.getElementById("fNomorSurat").value = suggestedNomor();
+        document.getElementById("fTglSurat").value = todayISO();
+        letterSavedForNomor = null;
+        renderLetter();
+      });
+
+      function recordLetterToKeluar(d){
+        var year = new Date(d.tglSurat).getFullYear() || new Date().getFullYear();
+        var judul = jenisSurat === "SKU" ? "Surat Keterangan Usaha" : "Surat Keterangan Domisili";
+        state.keluar.push({
+          id: uid(),
+          agenda: pad3(nextCounter("agendaKeluar", year)) + "/" + year,
+          nomorSurat: d.nomor,
+          tanggal: d.tglSurat,
+          tujuan: d.nama,
+          perihal: judul + " a.n. " + d.nama,
+          lampiran: "",
+          sumber: "warga",
+          jenisSurat: judul,
+          namaWarga: d.nama
+        });
+        // Naikkan penomoran surat hanya bila nomor yang dipakai adalah nomor urut saat ini
+        var cur = peekCounter("nomorSurat", year);
+        if(d.nomor === "470/" + pad3(cur) + "/PEMDES/" + year){ nextCounter("nomorSurat", year); }
+        letterSavedForNomor = d.nomor;
+      }
+
+      document.getElementById("btnPdf").addEventListener("click", function(){
+        var d = letterData();
+        if(!d.nama){ toast("Isi dulu nama warga sebelum mencetak."); document.getElementById("fNama").focus(); return; }
+        if(!d.nomor){ toast("Nomor surat masih kosong."); document.getElementById("fNomorSurat").focus(); return; }
+        if(typeof html2canvas === "undefined" || typeof window.jspdf === "undefined"){
+          toast("Pustaka PDF belum termuat — periksa koneksi internet lalu coba lagi.");
+          return;
+        }
+        var btn = document.getElementById("btnPdf");
+        btn.disabled = true; btn.textContent = "Membuat PDF…";
+        renderLetter();
+        var sheet = document.getElementById("letterSheet");
+        var prevTransform = sheet.style.transform;
+        sheet.style.transform = "none";
+        html2canvas(sheet, { scale: 2, useCORS: true, backgroundColor: "#ffffff" }).then(function(canvas){
+          var img = canvas.toDataURL("image/jpeg", 0.92);
+          var pdf = new window.jspdf.jsPDF("p", "mm", "a4");
+          pdf.addImage(img, "JPEG", 0, 0, 210, 297);
+          var judul = jenisSurat === "SKU" ? "surat-keterangan-usaha" : "surat-keterangan-domisili";
+          var namaFile = judul + "-" + d.nama.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") + ".pdf";
+          pdf.save(namaFile);
+          if(letterSavedForNomor !== d.nomor){
+            recordLetterToKeluar(d);
+            saveState();
+            document.getElementById("fNomorSurat").value = suggestedNomor();
+            renderLetter();
+            toast("PDF terunduh & surat tercatat ke Surat Keluar.");
+          } else {
+            toast("PDF terunduh. Surat ini sudah tercatat sebelumnya.");
+          }
+        }).catch(function(){
+          toast("Gagal membuat PDF di perangkat ini — coba lagi.");
+        }).finally(function(){
+          sheet.style.transform = prevTransform;
+          fitSheet();
+          btn.disabled = false; btn.textContent = "Cetak / Simpan PDF";
+        });
+      });
+
+      /* ================= Pengaturan ================= */
+      function fillSettingsForm(){
+        var s = state.settings;
+        document.getElementById("sDesa").value = s.desa || "";
+        document.getElementById("sKecamatan").value = s.kecamatan || "";
+        document.getElementById("sKabupaten").value = s.kabupaten || "";
+        document.getElementById("sProvinsi").value = s.provinsi || "";
+        document.getElementById("sAlamat").value = s.alamat || "";
+        document.getElementById("sKades").value = s.kades || "";
+        document.getElementById("sNIP").value = s.nip || "";
+      }
+      function renderSettingsInfo(){
+        document.getElementById("kadesNote").style.display = state.settings.kades ? "none" : "block";
+        updateBrand();
+      }
+      document.getElementById("btnSaveSettings").addEventListener("click", function(){
+        state.settings = {
+          desa: document.getElementById("sDesa").value.trim() || DEFAULT_SETTINGS.desa,
+          kecamatan: document.getElementById("sKecamatan").value.trim(),
+          kabupaten: document.getElementById("sKabupaten").value.trim(),
+          provinsi: document.getElementById("sProvinsi").value.trim(),
+          alamat: document.getElementById("sAlamat").value.trim(),
+          kades: document.getElementById("sKades").value.trim(),
+          nip: document.getElementById("sNIP").value.trim()
+        };
+        saveState();
+        updateBrand(); renderSettingsInfo(); renderLetter();
+        toast("Pengaturan tersimpan.");
+      });
+
+      /* ================= Lain-lain ================= */
+      document.getElementById("searchMasuk").addEventListener("input", renderMasuk);
+      document.getElementById("searchKeluar").addEventListener("input", renderKeluar);
+      document.getElementById("searchArsip").addEventListener("input", renderArsip);
+      document.getElementById("btnBerandaBuat").addEventListener("click", function(){ showView("buat"); });
+
+      /* ================= Init ================= */
+      fillSettingsForm();
+      document.getElementById("fNomorSurat").value = suggestedNomor();
+      document.getElementById("fTglSurat").value = todayISO();
+      renderLetter();
+      renderBeranda();
+      renderArsip();
+    </script>
+  </body>
+</html>
